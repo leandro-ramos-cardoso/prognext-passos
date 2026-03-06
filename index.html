@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Scripts — Prognext</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1f2533;
+    --accent: #00d4aa;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --kw: #c084fc;
+    --fn: #60a5fa;
+    --str: #86efac;
+    --num: #fbbf24;
+    --cmt: #475569;
+    --op: #f472b6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 60px 32px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 40px;
+    margin-bottom: 56px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .header-left { display: flex; flex-direction: column; gap: 8px; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(0, 212, 170, 0.08);
+    border: 1px solid rgba(0, 212, 170, 0.2);
+    padding: 4px 10px;
+    border-radius: 4px;
+    width: fit-content;
+  }
+
+  .tag::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  h1 {
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #fff;
+    line-height: 1.1;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .stats {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    text-align: right;
+  }
+
+  .stat-num {
+    font-size: 28px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* NAV PILLS */
+  .nav-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .pill:hover, .pill.active {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* SCRIPT CARDS */
+  .scripts { display: flex; flex-direction: column; gap: 24px; }
+
+  .script-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+    animation: fadeIn 0.4s ease both;
+  }
+
+  .script-card:hover {
+    border-color: #2a3145;
+    transform: translateY(-1px);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .script-card:nth-child(1) { animation-delay: 0.05s; }
+  .script-card:nth-child(2) { animation-delay: 0.10s; }
+  .script-card:nth-child(3) { animation-delay: 0.15s; }
+  .script-card:nth-child(4) { animation-delay: 0.20s; }
+  .script-card:nth-child(5) { animation-delay: 0.25s; }
+  .script-card:nth-child(6) { animation-delay: 0.30s; }
+  .script-card:nth-child(7) { animation-delay: 0.35s; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .card-header:hover { background: #1c2130; }
+
+  .type-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    flex-shrink: 0;
+  }
+
+  .badge-select { background: rgba(59, 130, 246, 0.15); color: var(--accent2); border: 1px solid rgba(59, 130, 246, 0.3); }
+  .badge-insert { background: rgba(0, 212, 170, 0.1); color: var(--accent); border: 1px solid rgba(0, 212, 170, 0.25); }
+  .badge-do     { background: rgba(245, 158, 11, 0.1); color: var(--accent3); border: 1px solid rgba(245, 158, 11, 0.25); }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .card-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .toggle-btn {
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .card-header:hover .toggle-btn {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .card-body {
+    display: none;
+    padding: 0;
+  }
+
+  .card-body.open { display: block; }
+
+  .card-desc {
+    padding: 14px 20px;
+    font-size: 13px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    line-height: 1.6;
+    background: rgba(0,0,0,0.15);
+  }
+
+  .card-desc strong { color: var(--text); }
+
+  /* CODE BLOCK */
+  .code-wrap {
+    position: relative;
+  }
+
+  .code-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: #0d0f14;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-dots { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+
+  .copy-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .copy-btn.copied { background: rgba(0,212,170,0.15); color: var(--accent); border-color: var(--accent); }
+
+  pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.75;
+    padding: 20px 24px;
+    overflow-x: auto;
+    background: #0d0f14;
+    tab-size: 2;
+    white-space: pre;
+  }
+
+  /* SYNTAX HIGHLIGHT */
+  .kw  { color: var(--kw); font-weight: 600; }
+  .fn  { color: var(--fn); }
+  .str { color: var(--str); }
+  .num { color: var(--num); }
+  .cmt { color: var(--cmt); font-style: italic; }
+  .op  { color: var(--op); }
+  .tbl { color: #f97316; }
+  .col { color: #e2e8f0; }
+
+  /* FOOTER */
+  footer {
+    margin-top: 80px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: gap;
+    gap: 16px;
+  }
+
+  .footer-info {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .footer-info span { color: var(--accent); }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2d3748; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-left">
+      <div class="tag">PostgreSQL Scripts</div>
+      <h1>Pantanal <span>Loterias</span></h1>
+      <div class="subtitle">auth_snet · business_logic · Setup de empresa</div>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-num">7</div>
+        <div class="stat-label">Scripts</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">3</div>
+        <div class="stat-label">Schemas</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav-pills">
+    <div class="pill active" onclick="filterAll(this)">Todos</div>
+    <div class="pill" onclick="filterType('select', this)">SELECT</div>
+    <div class="pill" onclick="filterType('insert', this)">INSERT</div>
+    <div class="pill" onclick="filterType('do', this)">DO Block</div>
+  </div>
+
+  <div class="scripts" id="scripts-list">
+
+    <!-- 1 -->
+    <div class="script-card" data-type="select">
+      <div class="card-header" onclick="toggle(this)">
+        <span class="type-badge badge-select">SELECT</span>
+        <span class="card-title">Listagem de Empresas e Gestões</span>
+        <span class="card-meta">auth_snet</span>
+        <div class="toggle-btn">▼</div>
+      </div>
+      <div class="card-body open">
+        <div class="card-desc">
+          Consultas de auditoria para listar todas as <strong>empresas</strong> e <strong>gestões</strong>
+          cadastradas no schema <code>auth_snet</code>, ordenadas pelo ID mais recente.
+        </div>
+        <div class="code-wrap">
+          <div class="code-toolbar">
+            <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          </div>
+          <pre><span class="cmt">-- Listar todas as empresas (mais recentes primeiro)</span>
+<span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> <span class="tbl">auth_snet.empresa</span>
+<span class="kw">ORDER BY</span> <span class="col">id_empresa</span> <span class="kw">DESC</span>;
+
+<span class="cmt">-- Listar todas as gestões (mais recentes primeiro)</span>
+<span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> <span class="tbl">auth_snet.gestao</span>
+<span class="kw">ORDER BY</span> <span class="col">id_empresa</span> <span class="kw">DESC</span>;</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="script-card" data-type="insert">
+      <div class="card-header" onclick="toggle(this)">
+        <span class="type-badge badge-insert">INSERT</span>
+        <span class="card-title">Criar Empresa — auth_snet</span>
+        <span class="card-meta">auth_snet.empresa → id 55</span>
+        <div class="toggle-btn">▼</div>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">
+          Insere a nova empresa <strong>Big Bicho</strong> na tabela <code>auth_snet.empresa</code>.
+          Retorna o <code>id_empresa</code> gerado — esperado: <strong>55</strong>.
+        </div>
+        <div class="code-wrap">
+          <div class="code-toolbar">
+            <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          </div>
+          <pre><span class="kw">INSERT INTO</span> <span class="tbl">auth_snet.empresa</span>(<span class="col">nome</span>)
+<span class="kw">VALUES</span>(<span class="str">'Big Bicho'</span>)
+<span class="kw">RETURNING</span> <span class="col">id_empresa</span>; <span class="cmt">--55</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="script-card" data-type="insert">
+      <div class="card-header" onclick="toggle(this)">
+        <span class="type-badge badge-insert">INSERT</span>
+        <span class="card-title">Criar Gestão — auth_snet</span>
+        <span class="card-meta">auth_snet.gestao → id 60</span>
+        <div class="toggle-btn">▼</div>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">
+          Insere a gestão da <strong>Big Bicho</strong> com tipo <code>5</code>, id_cliente <code>14</code>,
+          vinculada à empresa <code>55</code>. Retorna <code>id_gestao</code> — esperado: <strong>60</strong>.
+        </div>
+        <div class="code-wrap">
+          <div class="code-toolbar">
+            <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          </div>
+          <pre><span class="kw">INSERT INTO</span> <span class="tbl">auth_snet.gestao</span>(
+  <span class="col">nome</span>, <span class="col">tipo_gestao</span>, <span class="col">id_cliente</span>, <span class="col">id_gestao_importado_outro_database</span>,
+  <span class="col">bloqueado</span>, <span class="col">id_empresa</span>, <span class="col">teste</span>, <span class="col">lista_clientes_secundarios</span>,
+  <span class="col">host_personalizado_business</span>, <span class="col">bloquear_logins_falhos</span>
+)
+<span class="kw">VALUES</span>(
+  <span class="str">'Big Bicho'</span>, <span class="num">5</span>, <span class="num">14</span>, <span class="num">9</span>,
+  <span class="kw">false</span>, <span class="num">55</span>, <span class="kw">false</span>, <span class="str">'12:13:14:15:16:22:'</span>,
+  <span class="kw">null</span>, <span class="kw">false</span>
+)
+<span class="kw">RETURNING</span> <span class="col">id_gestao</span>; <span class="cmt">--60</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="script-card" data-type="insert">
+      <div class="card-header" onclick="toggle(this)">
+        <span class="type-badge badge-insert">INSERT</span>
+        <span class="card-title">Clonar Empresa — business_logic</span>
+        <span class="card-meta">business_logic.empresa  54 → 60</span>
+        <div class="toggle-btn">▼</div>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">
+          Clona todas as configurações da empresa <strong>id=54</strong> para a nova empresa <strong>id=60</strong>
+          (Big Bicho) na tabela <code>business_logic.empresa</code>.
+          Substitui apenas <code>id</code> e <code>nome</code>.
+        </div>
+        <div class="code-wrap">
+          <div class="code-toolbar">
+            <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          </div>
+          <pre><span class="kw">INSERT INTO</span> <span class="tbl">business_logic.empresa</span>(
+  <span class="col">id</span>, <span class="col">nome</span>, <span class="col">valor_minimo_bilhete</span>, <span class="col">valor_maximo_bilhete</span>,
+  <span class="col">valor_maximo_evento</span>, <span class="col">fracao_variacao</span>, <span class="col">qtd_max_itens_carrinho</span>,
+  <span class="col">valor_max_premio</span>, <span class="col">validade_premio</span>, <span class="col">cobranca_liquido</span>,
+  <span class="col">percentual_faturamento</span>, <span class="col">teste</span>, <span class="col">cancelar_direto</span>,
+  <span class="col">cotacao_minima_exibir_evento</span>, <span class="col">ativo</span>, <span class="col">dias_pre_match</span>,
+  <span class="col">registrar_cliente</span>, <span class="col">listar_bilhetes_passador</span>, <span class="col">venda_pin</span>,
+  <span class="col">cotacao_maxima</span>, <span class="col">tempo_maximo_cancelamento</span>, <span class="col">cotacao_favorito</span>,
+  <span class="col">resultado_automatico</span>, <span class="col">solicitar_autenticacao_pagamento_premio</span>,
+  <span class="col">venda_bolao</span>, <span class="col">solicitar_cancelamento_expirado</span>, <span class="col">desconto_ganho</span>,
+  <span class="col">exibir_resultados</span>, <span class="col">exibir_financeiro</span>, <span class="col">comissao_retida</span>,
+  <span class="col">exibir_coluna_impresso</span>, <span class="col">bloqueio_venda_prejuizo</span>, <span class="col">limite_maximo_venda</span>,
+  <span class="col">negar_venda_sequencial</span>, <span class="col">venda_api</span>, <span class="col">venda_eticket</span>,
+  <span class="col">centro_de_custo</span>, <span class="col">defesa</span>, <span class="col">venda_slot</span>, <span class="col">venda_me</span>,
+  <span class="col">versao_maxima_apk</span>, <span class="col">versao_minima</span>, <span class="col">ordem_eventos</span>,
+  <span class="col">id_layout_cupom</span>, <span class="col">inverter_sinais_financeiro</span>, <span class="col">deduzir_cancelamentos</span>,
+  <span class="col">venda_atm</span>, <span class="col">nao_aplicar_cotacao_favorito_zebra_live</span>, <span class="col">configuracao</span>
+)
+(<span class="kw">SELECT</span>
+  <span class="num">60</span>,               <span class="cmt">-- id da nova empresa</span>
+  <span class="str">'Big Bicho'</span>, <span class="cmt">-- nome da nova empresa</span>
+  <span class="col">valor_minimo_bilhete</span>, <span class="col">valor_maximo_bilhete</span>, <span class="col">valor_maximo_evento</span>,
+  <span class="col">fracao_variacao</span>, <span class="col">qtd_max_itens_carrinho</span>, <span class="col">valor_max_premio</span>,
+  <span class="col">validade_premio</span>, <span class="col">cobranca_liquido</span>, <span class="col">percentual_faturamento</span>,
+  <span class="col">teste</span>, <span class="col">cancelar_direto</span>, <span class="col">cotacao_minima_exibir_evento</span>, <span class="col">ativo</span>,
+  <span class="col">dias_pre_match</span>, <span class="col">registrar_cliente</span>, <span class="col">listar_bilhetes_passador</span>,
+  <span class="col">venda_pin</span>, <span class="col">cotacao_maxima</span>, <span class="col">tempo_maximo_cancelamento</span>,
+  <span class="col">cotacao_favorito</span>, <span class="col">resultado_automatico</span>,
+  <span class="col">solicitar_autenticacao_pagamento_premio</span>, <span class="col">venda_bolao</span>,
+  <span class="col">solicitar_cancelamento_expirado</span>, <span class="col">desconto_ganho</span>,
+  <span class="col">exibir_resultados</span>, <span class="col">exibir_financeiro</span>, <span class="col">comissao_retida</span>,
+  <span class="col">exibir_coluna_impresso</span>, <span class="col">bloqueio_venda_prejuizo</span>, <span class="col">limite_maximo_venda</span>,
+  <span class="col">negar_venda_sequencial</span>, <span class="col">venda_api</span>, <span class="col">venda_eticket</span>,
+  <span class="col">centro_de_custo</span>, <span class="col">defesa</span>, <span class="col">venda_slot</span>, <span class="col">venda_me</span>,
+  <span class="col">versao_maxima_apk</span>, <span class="col">versao_minima</span>, <span class="col">ordem_eventos</span>,
+  <span class="col">id_layout_cupom</span>, <span class="col">inverter_sinais_financeiro</span>, <span class="col">deduzir_cancelamentos</span>,
+  <span class="col">venda_atm</span>, <span class="col">nao_aplicar_cotacao_favorito_zebra_live</span>, <span class="col">configuracao</span>
+<span class="kw">FROM</span> <span class="tbl">business_logic.empresa</span>
+<span class="kw">WHERE</span> <span class="col">id</span> <span class="op">=</span> <span class="num">54</span>);</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 -->
+    <div class="script-card" data-type="insert">
+      <div class="card-header" onclick="toggle(this)">
+        <span class="type-badge badge-insert">INSERT</span>
+        <span class="card-title">Clonar Esportes da Empresa</span>
+        <span class="card-meta">business_logic.esporte_empresa  54 → 60</span>
+        <div class="toggle-btn">▼</div>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">
+          Copia todas as configurações de esportes da empresa <strong>54</strong> para a nova empresa <strong>60</strong>
+          na tabela <code>business_logic.esporte_empresa</code>.
+        </div>
+        <div class="code-wrap">
+          <div class="code-toolbar">
+            <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          </div>
+          <pre><span class="kw">INSERT INTO</span> <span class="tbl">business_logic.esporte_empresa</span>(
+  <span class="col">id_tipo_esporte</span>, <span class="col">ao_vivo</span>, <span class="col">tempo_jogo</span>,
+  <span class="col">bloqueado</span>, <span class="col">id_empresa</span>, <span class="col">percentual_bancado</span>,
+  <span class="col">cotacao_minima</span>, <span class="col">tipo_cashout</span>
+)
+(<span class="kw">SELECT</span>
+  <span class="col">id_tipo_esporte</span>, <span class="col">ao_vivo</span>, <span class="col">tempo_jogo</span>,
+  <span class="col">bloqueado</span>,
+  <span class="num">60</span>, <span class="cmt">-- id da nova empresa</span>
+  <span class="col">percentual_bancado</span>, <span class="col">cotacao_minima</span>, <span class="col">tipo_cashout</span>
+<span class="kw">FROM</span> <span class="tbl">business_logic.esporte_empresa</span>
+<span class="kw">WHERE</span> <span class="col">id_empresa</span> <span class="op">=</span> <span class="num">54</span>);</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 -->
+    <div class="script-card" data-type="select">
+      <div class="card-header" onclick="toggle(this)">
+        <span class="type-badge badge-select">SELECT</span>
+        <span class="card-title">Verificar Empresa Criada</span>
+        <span class="card-meta">business_logic.empresa · auth_snet.dominio</span>
+        <div class="toggle-btn">▼</div>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">
+          Consultas de validação após o setup: verifica se a empresa <strong>id=60</strong> foi criada corretamente
+          e lista os domínios cadastrados.
+        </div>
+        <div class="code-wrap">
+          <div class="code-toolbar">
+            <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          </div>
+          <pre><span class="cmt">-- Verificar configurações da empresa criada</span>
+<span class="kw">SELECT</span> <span class="col">has_mfa</span>, <span class="col">venda_pin</span>, <span class="op">*</span>
+<span class="kw">FROM</span> <span class="tbl">business_logic.empresa</span>
+<span class="kw">WHERE</span> <span class="col">id</span> <span class="op">=</span> <span class="num">60</span>;
+
+<span class="cmt">-- Listar domínios (mais recentes primeiro)</span>
+<span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> <span class="tbl">auth_snet.dominio</span>
+<span class="kw">ORDER BY</span> <span class="col">id</span> <span class="kw">DESC</span>;</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7 -->
+    <div class="script-card" data-type="do">
+      <div class="card-header" onclick="toggle(this)">
+        <span class="type-badge badge-do">DO $$</span>
+        <span class="card-title">Clonar Games de Localidade Web</span>
+        <span class="card-meta">business_logic.games  31 → 71</span>
+        <div class="toggle-btn">▼</div>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">
+          Block anônimo PL/pgSQL que copia os games da <strong>localidade_web 31</strong> para a
+          <strong>localidade_web 71</strong>. Exclui providers <code>Games Global</code> e <code>Spinomenal</code>,
+          usa <code>ON CONFLICT DO NOTHING</code> para evitar duplicatas e exibe o total de linhas inseridas via
+          <code>RAISE NOTICE</code>.
+        </div>
+        <div class="code-wrap">
+          <div class="code-toolbar">
+            <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          </div>
+          <pre><span class="kw">DO</span> <span class="op">$$</span>
+<span class="kw">DECLARE</span>
+  source_id_localidade_web <span class="fn">INTEGER</span> <span class="op">:=</span> <span class="num">31</span>; <span class="cmt">-- localidade_web de referência</span>
+  target_id_localidade_web <span class="fn">INTEGER</span> <span class="op">:=</span> <span class="num">71</span>; <span class="cmt">-- localidade_web de destino</span>
+  affected_rows            <span class="fn">INTEGER</span>;
+<span class="kw">BEGIN</span>
+
+  <span class="kw">INSERT INTO</span> <span class="tbl">BUSINESS_LOGIC.GAMES</span>(
+    <span class="col">ID_GAME</span>, <span class="col">NOME_GAME</span>, <span class="col">URL_IMAGEM</span>, <span class="col">CATEGORIA</span>, <span class="col">DATA_LANCAMENTO</span>,
+    <span class="col">JACKPOTS</span>, <span class="col">ATIVO</span>, <span class="col">SLUG</span>, <span class="col">URL_IMAGEM_MOBILE</span>, <span class="col">TIMESTAMP</span>,
+    <span class="col">EXCLUIDO</span>, <span class="col">URL_ICONE</span>, <span class="col">PRIORIDADE</span>, <span class="col">DESTAQUE</span>,
+    <span class="col">IDS_LOCALIDADE_WEB</span>, <span class="col">PROVIDER</span>, <span class="col">ID_LOCALIDADE_WEB</span>,
+    <span class="col">METADATA</span>, <span class="col">ID_FORNECEDOR_GAME</span>, <span class="col">PRODUCT_ID</span>
+  )
+  (<span class="kw">SELECT</span>
+    <span class="col">ID_GAME</span>, <span class="col">NOME_GAME</span>, <span class="col">URL_IMAGEM</span>, <span class="col">CATEGORIA</span>, <span class="col">DATA_LANCAMENTO</span>,
+    <span class="col">JACKPOTS</span>, <span class="col">ATIVO</span>, <span class="col">SLUG</span>, <span class="col">URL_IMAGEM_MOBILE</span>,
+    <span class="fn">CURRENT_TIMESTAMP</span>,    <span class="cmt">-- sobrescreve TIMESTAMP original</span>
+    <span class="col">EXCLUIDO</span>, <span class="col">URL_ICONE</span>, <span class="col">PRIORIDADE</span>,
+    <span class="kw">FALSE</span>,                 <span class="cmt">-- DESTAQUE = false</span>
+    target_id_localidade_web<span class="op">::</span><span class="fn">text</span>, <span class="cmt">-- IDS_LOCALIDADE_WEB como string</span>
+    <span class="col">PROVIDER</span>,
+    target_id_localidade_web,     <span class="cmt">-- ID_LOCALIDADE_WEB como número</span>
+    <span class="col">METADATA</span>, <span class="col">ID_FORNECEDOR_GAME</span>,
+    <span class="kw">NULL</span><span class="op">::</span><span class="fn">TEXT</span>              <span class="cmt">-- força PRODUCT_ID como NULL</span>
+  <span class="kw">FROM</span> <span class="tbl">BUSINESS_LOGIC.GAMES</span>
+  <span class="kw">WHERE</span> <span class="col">ID_LOCALIDADE_WEB</span>  <span class="op">=</span> source_id_localidade_web
+    <span class="kw">AND</span> <span class="col">EXCLUIDO</span>           <span class="kw">IS FALSE</span>
+    <span class="kw">AND</span> <span class="col">URL_IMAGEM</span>         <span class="kw">IS NOT NULL</span>
+    <span class="kw">AND</span> <span class="col">PROVIDER</span> <span class="kw">NOT IN</span> (<span class="str">'Games Global'</span>, <span class="str">'Spinomenal'</span>)
+    <span class="kw">AND</span> <span class="col">ID_GAME</span> <span class="kw">NOT IN</span> (
+      <span class="kw">SELECT</span> <span class="col">ID_GAME</span> <span class="kw">FROM</span> <span class="tbl">BUSINESS_LOGIC.GAMES</span>
+      <span class="kw">WHERE</span> <span class="col">ID_LOCALIDADE_WEB</span> <span class="op">=</span> target_id_localidade_web
+        <span class="kw">AND</span> <span class="col">EXCLUIDO</span> <span class="kw">IS FALSE</span>
+    )
+  )
+  <span class="kw">ON CONFLICT</span> (<span class="col">SLUG</span>, <span class="col">ID_LOCALIDADE_WEB</span>) <span class="kw">DO NOTHING</span>;
+
+  <span class="cmt">-- Captura e exibe linhas inseridas</span>
+  <span class="kw">GET DIAGNOSTICS</span> affected_rows <span class="op">=</span> <span class="fn">ROW_COUNT</span>;
+  <span class="fn">RAISE NOTICE</span> <span class="str">'Quantidade de linhas inseridas: %'</span>, affected_rows;
+
+<span class="kw">END</span> <span class="op">$$</span>;</pre>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /scripts -->
+
+  <footer>
+    <div class="footer-info">
+      Big Bicho · Setup SQL · empresa <span>55/60</span> · localidade <span>71</span>
+    </div>
+    <div class="footer-info" id="footer-date"></div>
+  </footer>
+
+</div><!-- /container -->
+
+<script>
+  // Date
+  document.getElementById('footer-date').textContent =
+    new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'short', year:'numeric' });
+
+  // Toggle card body
+  function toggle(header) {
+    const body = header.nextElementSibling;
+    const btn = header.querySelector('.toggle-btn');
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    btn.style.transform = isOpen ? '' : 'rotate(180deg)';
+  }
+
+  // Filter by type
+  function filterType(type, pill) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    document.querySelectorAll('.script-card').forEach(card => {
+      card.style.display = card.dataset.type === type ? '' : 'none';
+    });
+  }
+
+  function filterAll(pill) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    document.querySelectorAll('.script-card').forEach(card => {
+      card.style.display = '';
+    });
+  }
+
+  // Copy code
+  function copyCode(btn) {
+    const pre = btn.closest('.code-wrap').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copiado';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copiar';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
